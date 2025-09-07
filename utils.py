@@ -153,12 +153,12 @@ def evaluate_iob(predicted, gold, label_field, stats):
     gold_cpu = list(gold_cpu.reshape(-1))
     pred_cpu = list(pred_cpu.reshape(-1))
     # pred_cpu = [l for sen in predicted for l in sen]
-
     id2label = {v:k for k,v in label_field.items()}
     # Compute spans for the gold standard and prediction.
     gold_spans = to_spans(gold_cpu, id2label)
     pred_spans = to_spans(pred_cpu, id2label)
 
+    print(pred_spans)
     # Finally, update the counts for correct, predicted and gold-standard spans.
     compare(gold_spans, pred_spans, stats, 'strict')
 

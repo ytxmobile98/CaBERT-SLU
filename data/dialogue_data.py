@@ -10,8 +10,9 @@ import os
 import csv
 import spacy
 from nltk.tokenize import word_tokenize
+import jieba
 from transformers import BertTokenizer, BertModel, BertForMaskedLM
-import time
+import time 
 
 class Data:
 
@@ -22,12 +23,12 @@ class Data:
         self.intent2id_path = intent2id_path
         self.REPLACE_BY_SPACE_RE = re.compile(r'[/(){}\[\]\|@,;]')
         self.BAD_SYMBOLS_RE = re.compile(r'[^0-9a-z #+_]')
-        self.tokenizer = BertTokenizer.from_pretrained('bert-base-uncased', do_lower_case=True)
+        self.tokenizer = BertTokenizer.from_pretrained(r'C:\Users\hp\Desktop\jb\bert-base-chinese')
 
     #==================================================#
     #                   Text Prepare                   #
     #==================================================#
-
+    
     #pure virtual function
     def prepare_text(self):
         raise NotImplementedError("Please define virtual function!!")
@@ -35,10 +36,10 @@ class Data:
     # prepare text
     def text_prepare(self, text, mode):
         """
-            text: a string
+            text: a string       
             return: modified string
         """
-
+        
         text = text.lower() # lowercase text
         text = re.sub(self.REPLACE_BY_SPACE_RE, ' ', text) # replace REPLACE_BY_SPACE_RE symbols by space in text
         text = re.sub(self.BAD_SYMBOLS_RE, '', text) # delete symbols which are in BAD_SYMBOLS_RE from text
@@ -63,7 +64,7 @@ class E2EData(Data):
         self.slot2id_path = slot2id_path
         self.train_data, self.intent2id, self.slot2id = self.prepare_dialogue(done)
         self.num_labels = len(self.intent2id)
-
+    
     def get_tags(self, slot_name, string):
         tags = []
         slot_words = word_tokenize(string.lower())
@@ -76,7 +77,7 @@ class E2EData(Data):
             return slot_words[0], (tags, ' '.join(slot_words))
         else:
             return None, None
-
+    
     def modify_slots(self, slots):
         slot_dic = {}
         for slot_pair in slots:
@@ -95,7 +96,7 @@ class E2EData(Data):
                         if key:
                             slot_dic[key] = value
         return slot_dic
-
+    
     def text_prepare_tag(self, tokens, text_labels):
         """Auxiliary function for parsing tokens.
         @param tokens: raw tokens
@@ -116,12 +117,12 @@ class E2EData(Data):
                 labels.extend(['I-'+label[2:]] * (n_subwords-1))
             else:
                 labels.extend([label] * n_subwords)
-
+        
         tokenized_ids = self.tokenizer.convert_tokens_to_ids(['[CLS]']+tokenized_sentence+['[SEP]'])
         labels = ['[PAD]']+labels+['[PAD]']
 
         return tokenized_sentence, tokenized_ids, labels
-
+    
     def prepare(self, data_path, intent2id, counter, slot2id, scounter):
 
         print('Parsing file: ', data_path)
@@ -131,11 +132,11 @@ class E2EData(Data):
         prev_id = '1'
 
         with open(self.data_path+data_path, 'r') as f:
-
+        
             for i, line in enumerate(f):
                 if i == 0:
                     continue
-
+                
                 infos = line.split('\t')
                 dialogue_id = infos[0]
                 message_id = infos[1]
@@ -149,14 +150,14 @@ class E2EData(Data):
                     s = re.findall('\((.*)\)', act)
                     if s:
                         slots.append(s[0].split(';'))
-
+                
                 ############################### single intent ###############################
                 # intents = "@".join(sorted(intents))
                 # if intents not in intent2id:
                 #     intent2id[intents] = counter
                 #     counter += 1
                 # intents = intent2id[intents]
-
+                
                 ############################### multi intents ###############################
                 for intent in intents:
                     if intent not in intent2id:
@@ -189,12 +190,12 @@ class E2EData(Data):
                         else:
                             final_tags.append('O')
                             cc += 1
-
+                
                 if data and prev_id != dialogue_id:
                     all_data.append(data)
                     data = []
                     prev_id = dialogue_id
-
+                
                 utt, utt_ids, final_tags = self.text_prepare_tag(text, final_tags)
 
                 ############################ slots conver to ids ###################################
@@ -208,16 +209,16 @@ class E2EData(Data):
                 data.append((utt_ids, slots_ids, intents))
                 # data.append((utt, utt_ids, final_tags, slots_ids, intents))
                 # data.append((text, intents, slots))
-
+        
         return all_data, counter, scounter
-
+    
     def prepare_dialogue(self, done):
         """
         train_data:
-
+        
         a list of dialogues
         for each dialogue:
-            [(sent1, [label1, label2], [slot1, slot2]),
+            [(sent1, [label1, label2], [slot1, slot2]), 
              (sent2, [label2], [slot2]),...]
         """
 
@@ -229,7 +230,7 @@ class E2EData(Data):
             with open(self.slot2id_path, "rb") as f:
                 slot2id = pickle.load(f)
             return train_data, intent2id, slot2id
-
+        
         ptime = time.time()
 
         # if os.path.exists(self.intent2id_path):
@@ -241,21 +242,21 @@ class E2EData(Data):
         counter = 0
         slot2id = {}
         scounter = 0
-
+        
         all_data = []
         for data_path in os.listdir(self.data_path):
             data, counter, scounter = self.prepare(data_path, intent2id, counter, slot2id, scounter)
             all_data += data
-
+        
         with open(self.rawdata_path, "wb") as f:
             pickle.dump(all_data, f)
         with open(self.intent2id_path, "wb") as f:
             pickle.dump(intent2id, f)
         with open(self.slot2id_path, "wb") as f:
             pickle.dump(slot2id, f)
-
+        
         print("Process time: ", time.time()-ptime)
-
+        
         return all_data, intent2id, slot2id
 
 
@@ -272,7 +273,7 @@ class SGDData(Data):
         self.train_data, self.intent2id, self.slot2id, self.turn_data_all = self.prepare_dialogue(done)
         self.num_labels = len(self.intent2id)
         self.num_slot_labels = len(self.slot2id)
-
+    
     def build_ids(self, items, item2id, counter):
         for item in items:
             if item not in item2id:
@@ -280,25 +281,26 @@ class SGDData(Data):
                 counter += 1
         items = [item2id[item][0] for item in items]
         return items, item2id, counter
-
+    
     def get_tags(self, slot_name, string):
         tags = []
-        slot_words = word_tokenize(string.lower())
+        slot_words = self.tokenizer.tokenize(string.lower())
         for i, slot in enumerate(slot_words):
             if i == 0:
                 tags.append('B-'+slot_name)
             else:
                 tags.append('I-'+slot_name)
         if len(slot_words) > 0:
-            return slot_words[0], (tags, ' '.join(slot_words))
+            return slot_words[0], (tags, ''.join(slot_words))
         else:
             return None, None
-
+    
     def text_prepare_tag(self, tokens, text_labels):
         """Auxiliary function for parsing tokens.
         @param tokens: raw tokens
         @param text_labels: raw_labels
         """
+        '''
         tokenized_sentence = []
         labels = []
 
@@ -314,21 +316,21 @@ class SGDData(Data):
                 labels.extend(['I-'+label[2:]] * (n_subwords-1))
             else:
                 labels.extend([label] * n_subwords)
+        '''
+        tokenized_ids = self.tokenizer.convert_tokens_to_ids(['[CLS]']+tokens+['[SEP]'])
+        labels = ['[PAD]']+text_labels+['[PAD]']
 
-        tokenized_ids = self.tokenizer.convert_tokens_to_ids(['[CLS]']+tokenized_sentence+['[SEP]'])
-        labels = ['[PAD]']+labels+['[PAD]']
-
-        return tokenized_sentence, tokenized_ids, labels
-
+        return tokens, tokenized_ids, labels
+    
     def prepare_dialogue(self, done):
         """
         train_data:
-
+        
         a list of dialogues (utterance-level)
         for each dialogue:
-            [(sent1, [label1, label2], [slot1, slot2]),
+            [(sent1, [label1, label2], [slot1, slot2]), 
              (sent2, [label2], [slot2]),...]
-
+        
         a list of dialogues (turn-level)
         for each dialogue:
             [(turn1, intents1, requested_slots1, slots1, values1),...
@@ -345,7 +347,7 @@ class SGDData(Data):
             with open(self.turn_path, "rb") as f:
                 turn_data_all = pickle.load(f)
             return train_data, intent2id, slot2id, turn_data_all
-
+        
         ptime = time.time()
 
         # if os.path.exists(self.intent2id_path):
@@ -355,7 +357,7 @@ class SGDData(Data):
         # else:
         intent2id = {}
         counter = 0
-
+        
         aintent2id = {}
         acounter = 0
         request2id = {}
@@ -368,8 +370,8 @@ class SGDData(Data):
         services = []
 
         for file in sorted(os.listdir(self.data_path))[:-1]:
-
-            with open(os.path.join(self.data_path, file), 'r') as f:
+            
+            with open(os.path.join(self.data_path, file), 'r', encoding='utf-8') as f:
                 print('Parsing file: ', file)
                 raw_data = json.load(f)
                 for dialogue in raw_data:
@@ -381,7 +383,7 @@ class SGDData(Data):
                     data = []
 
                     # turn data
-                    prev_text = 'this is a dummy sentence'
+                    prev_text = '这是预设的文本，'
                     prev_data = ('', '', '')
                     data_turn = []
 
@@ -393,7 +395,7 @@ class SGDData(Data):
                         for action in turns['frames'][0]['actions']:
                             intents.append(action['act'])
                             slots.append((action['slot'], action['values']))
-
+                        
                         intents = list(set(intents))
 
                         # single intent
@@ -402,7 +404,7 @@ class SGDData(Data):
                         #     intent2id[intents] = counter
                         #     counter += 1
                         # intents = intent2id[intents]
-
+                        
                         ###################### multi intents ######################
                         for intent in intents:
                             if intent not in intent2id:
@@ -418,7 +420,7 @@ class SGDData(Data):
 
                         ###################### slots ######################
                         utt = turns['utterance']
-                        utt_token = word_tokenize(utt.lower())
+                        utt_token = self.tokenizer.tokenize(utt.lower())
                         slot_dic = {}
                         if len(slot_nums) == 0:
                             final_tags = ['O']*len(utt_token)
@@ -431,13 +433,13 @@ class SGDData(Data):
                                 key, value = self.get_tags(slot_name, slot_words)
                                 if key:
                                     slot_dic[key] = value
-
+                            
                             final_tags = []
                             rc = 0
                             for i, word in enumerate(utt_token):
                                 if i < rc:
                                     continue
-                                if word in slot_dic and ' '.join(utt_token[i:i+len(slot_dic[word][0])]) == slot_dic[word][1]:
+                                if word in slot_dic and ''.join(utt_token[i:i+len(slot_dic[word][0])]) == slot_dic[word][1]:
                                     final_tags.extend(slot_dic[word][0])
                                     rc += len(slot_dic[word][0])
                                 else:
@@ -453,10 +455,9 @@ class SGDData(Data):
                                 scounter += 1
                         slots_ids = [slot2id[slot] for slot in final_tags]
 
-                        # data.append((self.text_prepare(turns['utterance'], 'Bert'), intents, slots))
-                        data.append((utt_ids, slots_ids, intents))
+                        # data.append((self.text_prepare(turns['utterance'], 'Bert'), intents, slots)
                         # data.append((utt_token, utt_ids, slot_nums, slots_ids, intents))
-
+                        print("intents: ", intents)
                         ###################### turn ##########################
                         if 'state' in turns['frames'][0]:
                             slot_values = turns['frames'][0]['state']['slot_values']
@@ -465,41 +466,48 @@ class SGDData(Data):
                                 v_turn = []
                             else:
                                 s_turn, v_turn = zip(*[(k,v[0]) for k, v in slot_values.items()])
-
+                            
                             encoded = self.tokenizer.encode_plus(prev_text, text_pair=turns['utterance'], return_tensors='pt')
                             aintents, aintent2id, acounter = self.build_ids([turns['frames'][0]['state']['active_intent']], aintent2id, acounter)
                             requests, request2id, rcounter = self.build_ids(turns['frames'][0]['state']['requested_slots'], request2id, rcounter)
+                            print("aintents: ", aintents)
+                            data.append((utt_ids, slots_ids, aintents))
 
                             data_turn.append((encoded['input_ids'], aintents, requests, s_turn, v_turn, (prev_data, data[-1])))
                             prev_text = turns['utterance']
                         else:
+                            data.append((utt_ids, slots_ids, intents))
                             prev_text = turns['utterance']
                             prev_data = data[-1]
 
-
+                    
                     all_data.append(data)
                     all_data_turn.append(data_turn)
                     services.append(dialogue['services'])
 
+        print(all_data)
+
         with open(self.rawdata_path, "wb") as f:
             pickle.dump(all_data, f)
         with open(self.intent2id_path, "wb") as f:
-            pickle.dump(intent2id, f)
+            pickle.dump(aintent2id, f)
         with open(self.slot2id_path, "wb") as f:
             pickle.dump(slot2id, f)
         with open("sgd_dialogue/services.pkl", "wb") as f:
             pickle.dump(services, f)
+
         turn_data_all = {'turns': all_data_turn,
                          'aintent2id': aintent2id,
                          'request2id': request2id}
+
         with open(self.turn_path, "wb") as f:
             pickle.dump(turn_data_all, f)
 
         print("Process time: ", time.time()-ptime)
 
         return all_data, intent2id, slot2id, turn_data_all
-
-
+    
+    
 if __name__ == "__main__":
 
     if not os.path.exists('e2e_dialogue/'):
@@ -507,6 +515,7 @@ if __name__ == "__main__":
     if not os.path.exists('sgd_dialogue/'):
         os.mkdir('sgd_dialogue/')
 
+    '''
     # e2e dataset
     data_path = "../raw_datasets/e2e_dialogue/"
     rawdata_path = "e2e_dialogue/dialogue_data_multi_with_slots.pkl"
@@ -552,3 +561,12 @@ if __name__ == "__main__":
     #     print(slot_ids)
     #     print(intents)
     #     print('--------------')
+    
+    '''
+    # measurement dataset
+    data_path = "../raw_datasets/kf_datas/train"
+    rawdata_path = "measurement_dialogue/dialogue_data_multi_with_slots.pkl"
+    intent2id_path = "measurement_dialogue/intent2id_multi_with_tokens.pkl"
+    slot2id_path = "measurement_dialogue/slot2id.pkl"
+    turn_path = "measurement_dialogue/turns.pkl"
+    data = SGDData(data_path, rawdata_path, intent2id_path, slot2id_path, turn_path, done=False)
