@@ -26,11 +26,11 @@ class BertContextNLU(nn.Module):
         self.num_slot_labels = num_slot_labels
 
         # 使用中文BERT模型
-        self.bert = BertModel.from_pretrained(r'C:\Users\hp\Desktop\jb\bert-base-chinese',
+        self.bert = BertModel.from_pretrained('bert-base-chinese',
                                               output_hidden_states=True, output_attentions=True)
 
         # 添加中文分词器作为类属性（可选）
-        self.tokenizer = BertTokenizer.from_pretrained(r'C:\Users\hp\Desktop\jb\bert-base-chinese')
+        self.tokenizer = BertTokenizer.from_pretrained('bert-base-chinese')
 
         self.dropout = nn.Dropout(0.1)
         self.hidden_size = config.hidden_size

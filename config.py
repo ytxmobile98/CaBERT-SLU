@@ -1,3 +1,8 @@
+from pathlib import Path
+
+CURDIR = Path(__file__).parent
+
+
 class Config:
     #################### For BERT fine-tuning ####################
     # control
@@ -9,24 +14,27 @@ class Config:
 
     if datatype == "e2e":
         # Microsoft e2e dialogue dataset
-        train_path = "data/e2e_dialogue/dialogue_data_multi_with_slots.pkl"
-        dic_path = "data/e2e_dialogue/intent2id.pkl" if data_mode == "single" else "data/e2e_dialogue/intent2id_multi.pkl"
-        dic_path_with_tokens = "data/e2e_dialogue/intent2id_multi_with_tokens.pkl"
-        slot_path = "data/e2e_dialogue/slot2id.pkl"
+        train_path = CURDIR / "data/e2e_dialogue/dialogue_data_multi_with_slots.pkl"
+        dic_path = CURDIR / "data/e2e_dialogue/intent2id.pkl" if data_mode == "single" \
+            else CURDIR / "data/e2e_dialogue/intent2id_multi.pkl"
+        dic_path_with_tokens = CURDIR / "data/e2e_dialogue/intent2id_multi_with_tokens.pkl"
+        slot_path = CURDIR / "data/e2e_dialogue/slot2id.pkl"
 
     elif datatype == "sgd":
         # dstc8-sgd dialogue dataset
-        train_path = "data/sgd_dialogue/dialogue_data_multi_with_slots.pkl"
-        dic_path = "data/sgd_dialogue/intent2id.pkl" if data_mode == "single" else "data/sgd_dialogue/intent2id_multi.pkl"
-        dic_path_with_tokens = "data/sgd_dialogue/intent2id_multi_with_tokens.pkl"
-        slot_path = "data/sgd_dialogue/slot2id.pkl"
+        train_path = CURDIR / "data/sgd_dialogue/dialogue_data_multi_with_slots.pkl"
+        dic_path = CURDIR / "data/sgd_dialogue/intent2id.pkl" if data_mode == "single" \
+            else CURDIR / "data/sgd_dialogue/intent2id_multi.pkl"
+        dic_path_with_tokens = CURDIR / "data/sgd_dialogue/intent2id_multi_with_tokens.pkl"
+        slot_path = CURDIR / "data/sgd_dialogue/slot2id.pkl"
 
     elif datatype == "mc":
         # dstc8-sgd dialogue dataset
-        train_path = r"C:\Users\hp\Desktop\CaBERT-SLU-main\data\measurement_dialogue/dialogue_data_multi_with_slots.pkl"
-        dic_path = r"C:\Users\hp\Desktop\CaBERT-SLU-main\data\measurement_dialogue/intent2id.pkl" if data_mode == "single" else r"C:\Users\hp\Desktop\CaBERT-SLU-main\data\measurement_dialogue/intent2id_multi.pkl"
-        dic_path_with_tokens = r"C:\Users\hp\Desktop\CaBERT-SLU-main\data\measurement_dialogue/intent2id_multi_with_tokens.pkl"
-        slot_path = r"C:\Users\hp\Desktop\CaBERT-SLU-main\data\measurement_dialogue/slot2id.pkl"
+        train_path = CURDIR / "data/measurement_dialogue/dialogue_data_multi_with_slots.pkl"
+        dic_path = CURDIR / "data/measurement_dialogue/intent2id.pkl" if data_mode == "single" \
+            else CURDIR / "data/measurement_dialogue/intent2id_multi.pkl"
+        dic_path_with_tokens = CURDIR / "data/measurement_dialogue/intent2id_multi_with_tokens.pkl"
+        slot_path = CURDIR / "data/measurement_dialogue/slot2id.pkl"
 
     model_path = None if not retrain else "checkpoints/best_{}_{}.pth".format(datatype, data_mode)
 

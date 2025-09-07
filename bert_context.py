@@ -291,7 +291,7 @@ def test(**kwargs):
         print("Pretrained model {} has been loaded.".format(opt.model_path))
 
     model = model.to(device)
-    tokenizer = BertTokenizer.from_pretrained(r'C:\Users\hp\Desktop\jb\bert-base-chinese')
+    tokenizer = BertTokenizer.from_pretrained('bert-base-chinese')
 
     reverse_slot_dic = {v: k for k, v in slot_dic.items()}
     reverse_intent_dic = {v[0]: k for k, v in dic.items()}
